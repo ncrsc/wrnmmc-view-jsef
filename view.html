@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>Event Encounter Submissions — View</title>
+    <style>
+      :root {
+        --navy: #0f2a4a;
+        --blue: #1b4f72;
+        --blue-mid: #2e6da4;
+        --blue-pale: #eaf1f8;
+        --blue-pale-2: #f4f8fc;
+        --ink: #1c2b3a;
+        --muted: #5b6b7c;
+        --line: #d4dee9;
+        --line-strong: #b9c9da;
+        --bg: #f7f8fa;
+        --white: #ffffff;
+        --error: #b3261e;
+        --error-bg: #fdf1f0;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .sheet {
+        max-width: 1440px;
+        margin: 28px auto 36px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 10px 34px rgba(15, 42, 74, 0.10);
+        overflow: hidden;
+      }
+      .masthead {
+        background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+        color: #fff;
+        padding: 26px 36px 24px;
+      }
+      .masthead .org {
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #a9c6e2;
+        margin: 0 0 6px;
+      }
+      .masthead h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: bold; }
+      .masthead .sub { margin: 6px 0 0; color: #cfe0f0; font-size: 14px; }
+      main { padding: 8px 36px 36px; }
+      section { padding: 24px 0 4px; }
+      section + section { border-top: 1px solid var(--line); margin-top: 20px; }
+      .section-head { display: flex; align-items: center; gap: 11px; margin: 0 0 18px; }
+      .section-head h2 { margin: 0; font-size: 17px; color: var(--navy); white-space: nowrap; }
+      .section-head .rule { flex: 1; height: 1px; background: var(--line); }
+
+      /* ---------- Controls ---------- */
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 14px 18px;
+      }
+      .field { display: flex; flex-direction: column; }
+      .field label {
+        font-size: 12.5px;
+        font-weight: bold;
+        color: var(--blue);
+        letter-spacing: 0.02em;
+        margin-bottom: 6px;
+      }
+      input[type="date"] {
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+      }
+      input[type="date"]:focus {
+        outline: none;
+        border-color: var(--blue-mid);
+        box-shadow: 0 0 0 3px rgba(46, 109, 164, 0.18);
+      }
+      .btn {
+        min-height: 42px;
+        padding: 9px 18px;
+        border-radius: 8px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .btn-primary { background: var(--blue); border: 1px solid var(--blue); color: #fff; }
+      .btn-primary:hover { background: var(--navy); }
+      .btn-secondary { background: #fff; border: 1px solid var(--line-strong); color: var(--blue); }
+      .btn-secondary:hover { background: var(--blue-pale-2); }
+      .controls .spacer { flex: 1; }
+      .shown { margin: 14px 0 0; color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+      .load-error {
+        display: none;
+        margin: 14px 0 0;
+        padding: 10px 14px;
+        border: 1px solid #f0c6c3;
+        border-radius: 8px;
+        background: var(--error-bg);
+        color: var(--error);
+        font-size: 13.5px;
+        font-weight: bold;
+      }
+      .load-error.show { display: block; }
+
+      /* ---------- Dashboard ---------- */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--blue-pale-2);
+        padding: 16px 16px 14px;
+      }
+      .card .value {
+        font-size: 30px;
+        line-height: 1.1;
+        font-weight: bold;
+        color: var(--navy);
+        font-variant-numeric: tabular-nums;
+      }
+      .card .label { margin-top: 4px; font-size: 12.5px; font-weight: bold; color: var(--blue); letter-spacing: 0.02em; }
+      .breakdowns {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .breakdown { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      .breakdown h3 {
+        margin: 0;
+        padding: 10px 14px;
+        background: var(--blue-pale);
+        color: var(--navy);
+        font-size: 13.5px;
+      }
+      .breakdown ul { list-style: none; margin: 0; padding: 6px 14px 10px; }
+      .breakdown li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 5px 0;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .breakdown li:first-child { border-top: none; }
+      .breakdown li .n { font-weight: bold; color: var(--navy); font-variant-numeric: tabular-nums; }
+      .breakdown li.empty { color: var(--muted); }
+
+      /* ---------- Table ---------- */
+      .table-wrap {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: auto;
+        max-height: 72vh;
+        -webkit-overflow-scrolling: touch;
+      }
+      table { border-collapse: collapse; min-width: 100%; }
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--navy);
+        color: #fff;
+        font-size: 12.5px;
+        font-weight: bold;
+        letter-spacing: 0.03em;
+        text-align: left;
+        padding: 11px 12px;
+        white-space: nowrap;
+      }
+      tbody td {
+        padding: 9px 12px;
+        border-top: 1px solid var(--line);
+        vertical-align: top;
+        font-size: 13.5px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      tbody tr:nth-child(even) td { background: var(--blue-pale-2); }
+      td.wrap { white-space: normal; min-width: 200px; max-width: 320px; }
+      td.list { white-space: normal; min-width: 240px; max-width: 360px; }
+      td.list div + div { margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--line); }
+      td.num, th.num { text-align: right; }
+      td.center, th.center { text-align: center; }
+      td.empty-row {
+        text-align: left;
+        color: var(--muted);
+        padding: 34px 12px;
+        font-size: 14.5px;
+        white-space: normal;
+      }
+      td.empty-row span { position: sticky; left: 12px; display: inline-block; }
+
+      @media (max-width: 1100px) {
+        .cards { grid-template-columns: repeat(3, 1fr); }
+      }
+      @media (max-width: 760px) {
+        .sheet { margin: 0 auto; border: none; border-radius: 0; box-shadow: none; }
+        .masthead { padding: 22px 20px 20px; }
+        .masthead h1 { font-size: 24px; }
+        main { padding: 4px 20px 28px; }
+        .cards { grid-template-columns: repeat(2, 1fr); }
+        .breakdowns { grid-template-columns: 1fr; }
+        .controls .spacer { display: none; }
+      }
+      @media print {
+        body { background: #fff; }
+        .sheet { border: none; box-shadow: none; margin: 0; max-width: none; }
+        .controls, .load-error { display: none; }
+        .table-wrap { overflow: visible; max-height: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <header class="masthead">
+        <p class="org">WRNMMC</p>
+        <h1>Event Encounter Submissions</h1>
+        <p class="sub">View only</p>
+      </header>
+
+      <main>
+        <section aria-label="Filter and load">
+          <div class="controls">
+            <div class="field">
+              <label for="fromDate">From date</label>
+              <input type="date" id="fromDate" />
+            </div>
+            <div class="field">
+              <label for="toDate">To date</label>
+              <input type="date" id="toDate" />
+            </div>
+            <button type="button" class="btn btn-secondary" id="allDatesBtn">All dates</button>
+            <div class="spacer"></div>
+            <button type="button" class="btn btn-secondary" id="loadBtn">Load JSON file</button>
+            <input type="file" id="fileInput" accept=".json,application/json" hidden />
+            <button type="button" class="btn btn-primary" id="csvBtn">Download CSV</button>
+          </div>
+          <p class="load-error" id="loadError" role="alert"></p>
+          <p class="shown" id="shownCount">0 of 0 submission(s) shown</p>
+        </section>
+
+        <section aria-label="Dashboard">
+          <div class="section-head"><h2>Dashboard</h2><div class="rule"></div></div>
+          <div class="cards" id="cards"></div>
+          <div class="breakdowns">
+            <div class="breakdown">
+              <h3>Training Type</h3>
+              <ul id="bdTrainingType"></ul>
+            </div>
+            <div class="breakdown">
+              <h3>Type of Learning</h3>
+              <ul id="bdTypeOfLearning"></ul>
+            </div>
+            <div class="breakdown">
+              <h3>Assessment</h3>
+              <ul id="bdAssessment"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Submissions table">
+          <div class="section-head"><h2>All Submitted Information</h2><div class="rule"></div></div>
+          <div class="table-wrap">
+            <table id="submissionsTable">
+              <thead><tr id="headRow"></tr></thead>
+              <tbody id="bodyRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      "use strict";
+
+      var allSubmissions = [];
+
+      /* Column definitions: [csvKey, headerLabel, cssClass, valueFn] */
+      function ed(s) { return (s && s.eventDetails) || {}; }
+      function cc(s) { return (s && s.centralCommitteeAdditionalData) || {}; }
+      function dm(s) { return (s && s.dmmsoAdmin) || {}; }
+      function listOf(s, key) { return Array.isArray(s && s[key]) ? s[key] : []; }
+
+      function fmtNum(v) {
+        if (v === null || v === undefined || v === "") return "";
+        var n = Number(v);
+        if (!isFinite(n)) return String(v);
+        return String(Math.round(n * 100) / 100);
+      }
+      function yn(v) {
+        if (v === true || v === "Y" || v === "Yes" || v === "yes" || v === 1) return "Y";
+        if (v === false || v === "N" || v === "No" || v === "no" || v === 0) return "N";
+        return v === null || v === undefined ? "" : String(v);
+      }
+      function text(v) { return v === null || v === undefined ? "" : String(v); }
+
+      function taskTrainerLine(t) {
+        t = t || {};
+        var parts = [];
+        var head = text(t.name);
+        if (t.ecnAt) head += (head ? " " : "") + "[" + t.ecnAt + "]";
+        if (t.usageTimeHours !== "" && t.usageTimeHours != null) {
+          head += (head ? " — " : "") + fmtNum(t.usageTimeHours) + " hrs";
+        }
+        if (head) parts.push(head);
+        if (t.function) parts.push("Function: " + t.function);
+        var checks = [];
+        if (t.preCheck !== "" && t.preCheck != null) checks.push("Pre: " + yn(t.preCheck));
+        if (t.postCheck !== "" && t.postCheck != null) checks.push("Post: " + yn(t.postCheck));
+        if (checks.length) parts.push(checks.join(", "));
+        return parts.join("; ");
+      }
+      function manikinLine(m) {
+        m = m || {};
+        var parts = [];
+        var head = text(m.name);
+        if (m.ecnAt) head += (head ? " " : "") + "[" + m.ecnAt + "]";
+        if (m.usageTimeHours !== "" && m.usageTimeHours != null) {
+          head += (head ? " — " : "") + fmtNum(m.usageTimeHours) + " hrs";
+        }
+        if (head) parts.push(head);
+        if (m.notes) parts.push("Notes: " + m.notes);
+        return parts.join("; ");
+      }
+
+      var COLUMNS = [
+        ["eventName", "Event Name", "wrap", function (s) { return text(s.eventName); }],
+        ["date", "Date", "", function (s) { return text(s.date); }],
+        ["operatorsAssigned", "Operators Assigned", "wrap", function (s) { return text(s.operatorsAssigned); }],
+        ["location", "Location", "wrap", function (s) { return text(ed(s).location); }],
+        ["setupTimeHours", "Setup Time (hrs)", "num", function (s) { return fmtNum(ed(s).setupTimeHours); }],
+        ["recoveryTimeHours", "Recovery Time (hrs)", "num", function (s) { return fmtNum(ed(s).recoveryTimeHours); }],
+        ["totalTimeHours", "Total Time (hrs)", "num", function (s) { return fmtNum(ed(s).totalTimeHours); }],
+        ["lengthOfEventHours", "Length of Event (hrs)", "num", function (s) { return fmtNum(ed(s).lengthOfEventHours); }],
+        ["numberOfRoomsUsed", "Rooms Used", "num", function (s) { return fmtNum(ed(s).numberOfRoomsUsed); }],
+        ["numberOfParticipants", "Participants", "num", function (s) { return fmtNum(ed(s).numberOfParticipants); }],
+        ["standardizedPatients", "Standardized Patients", "num", function (s) { return fmtNum(ed(s).standardizedPatients); }],
+        ["totalHoursPerSP", "Total Hours Per SP", "num", function (s) { return fmtNum(ed(s).totalHoursPerSP); }],
+        ["numberOfTaskTrainers", "Task Trainers (count)", "num", function (s) { return fmtNum(ed(s).numberOfTaskTrainers); }],
+        ["totalHoursTaskTrainers", "Total Hours Task Trainers", "num", function (s) { return fmtNum(ed(s).totalHoursTaskTrainers); }],
+        ["manikinsCount", "Manikins (count)", "num", function (s) { return fmtNum(ed(s).manikins); }],
+        ["taskTrainersListed", "Task Trainers Listed", "num", function (s) { return String(listOf(s, "taskTrainers").length); }],
+        ["taskTrainers", "Task Trainers", "list", function (s) { return listOf(s, "taskTrainers").map(taskTrainerLine).join("; "); }],
+        ["manikinsListed", "Manikins Listed", "num", function (s) { return String(listOf(s, "manikins").length); }],
+        ["manikins", "Manikins", "list", function (s) { return listOf(s, "manikins").map(manikinLine).join("; "); }],
+        ["trainingType", "Training Type", "wrap", function (s) { return text(s.trainingType); }],
+        ["typeOfLearning", "Type of Learning", "wrap", function (s) { return text(s.typeOfLearning); }],
+        ["assessment", "Assessment", "wrap", function (s) { return text(s.assessment); }],
+        ["surgeonsPracticing", "Surgeons Practicing", "num", function (s) { return fmtNum(cc(s).surgeonsPracticing); }],
+        ["surgicalResidents", "Surgical Residents", "num", function (s) { return fmtNum(cc(s).surgicalResidents); }],
+        ["physiciansProviders", "Physicians / Providers", "num", function (s) { return fmtNum(cc(s).physiciansProviders); }],
+        ["residents", "Residents", "num", function (s) { return fmtNum(cc(s).residents); }],
+        ["medicalStudents", "Medical Students", "num", function (s) { return fmtNum(cc(s).medicalStudents); }],
+        ["nurses", "Nurses", "num", function (s) { return fmtNum(cc(s).nurses); }],
+        ["alliedHealthProfessionals", "Allied Health Professionals", "num", function (s) { return fmtNum(cc(s).alliedHealthProfessionals); }],
+        ["healthProfessionStudents", "Health Profession Students", "num", function (s) { return fmtNum(cc(s).healthProfessionStudents); }],
+        ["otherHeadcount", "Other", "num", function (s) { return fmtNum(cc(s).other); }],
+        ["enteredIntoDatabase", "Entered Into Database", "center", function (s) { return yn(dm(s).enteredIntoDatabase); }],
+        ["formScanned", "Form Scanned", "center", function (s) { return yn(dm(s).formScanned); }],
+        ["uploadedToShareDrive", "Uploaded to Share Drive", "center", function (s) { return yn(dm(s).uploadedToShareDrive); }],
+        ["notes", "Notes", "wrap", function (s) { return text(s.notes); }],
+        ["additionalNotes", "Additional Notes", "wrap", function (s) { return text(s.additionalNotes); }],
+        ["submittedAt", "Submitted At", "", function (s) { return text(s.submittedAt); }]
+      ];
+
+      var fromInput = document.getElementById("fromDate");
+      var toInput = document.getElementById("toDate");
+      var shownCount = document.getElementById("shownCount");
+      var loadError = document.getElementById("loadError");
+
+      function num(v) {
+        var n = Number(v);
+        return isFinite(n) ? n : 0;
+      }
+      function hasNum(v) { return v !== null && v !== undefined && v !== "" && isFinite(Number(v)); }
+
+      function filtered() {
+        var from = fromInput.value;
+        var to = toInput.value;
+        return allSubmissions
+          .filter(function (s) {
+            var d = text(s && s.date);
+            if (from && d < from) return false;
+            if (to && d > to) return false;
+            return true;
+          })
+          .slice()
+          .sort(function (a, b) {
+            var da = text(a && a.date), db = text(b && b.date);
+            if (da < db) return -1;
+            if (da > db) return 1;
+            return text(a && a.eventName).localeCompare(text(b && b.eventName));
+          });
+      }
+
+      function sum(rows, fn) {
+        var total = 0;
+        rows.forEach(function (s) { total += fn(s); });
+        return Math.round(total * 100) / 100;
+      }
+
+      function renderCards(rows) {
+        var cards = [
+          ["Submissions", rows.length],
+          ["Participants", sum(rows, function (s) { return num(ed(s).numberOfParticipants); })],
+          ["Event Hours", sum(rows, function (s) { return num(ed(s).lengthOfEventHours); })],
+          ["Setup + Recovery Hours", sum(rows, function (s) { return num(ed(s).totalTimeHours); })],
+          ["Rooms Used", sum(rows, function (s) { return num(ed(s).numberOfRoomsUsed); })],
+          ["Standardized Patients", sum(rows, function (s) { return num(ed(s).standardizedPatients); })],
+          ["Total Hours Per SP", sum(rows, function (s) { return num(ed(s).totalHoursPerSP); })],
+          ["Task Trainers", sum(rows, function (s) {
+            return hasNum(ed(s).numberOfTaskTrainers) ? num(ed(s).numberOfTaskTrainers) : listOf(s, "taskTrainers").length;
+          })],
+          ["Total Hours Task Trainers", sum(rows, function (s) { return num(ed(s).totalHoursTaskTrainers); })],
+          ["Manikins", sum(rows, function (s) {
+            return hasNum(ed(s).manikins) ? num(ed(s).manikins) : listOf(s, "manikins").length;
+          })]
+        ];
+        var wrap = document.getElementById("cards");
+        wrap.innerHTML = "";
+        cards.forEach(function (c) {
+          var div = document.createElement("div");
+          div.className = "card";
+          var v = document.createElement("div");
+          v.className = "value";
+          v.textContent = fmtNum(c[1]) || "0";
+          var l = document.createElement("div");
+          l.className = "label";
+          l.textContent = c[0];
+          div.appendChild(v);
+          div.appendChild(l);
+          wrap.appendChild(div);
+        });
+      }
+
+      function renderBreakdown(id, rows, key) {
+        var counts = {};
+        rows.forEach(function (s) {
+          var v = text(s && s[key]).trim();
+          if (!v) return;
+          counts[v] = (counts[v] || 0) + 1;
+        });
+        var keys = Object.keys(counts).sort(function (a, b) {
+          return counts[b] - counts[a] || a.localeCompare(b);
+        });
+        var ul = document.getElementById(id);
+        ul.innerHTML = "";
+        if (!keys.length) {
+          var li = document.createElement("li");
+          li.className = "empty";
+          li.textContent = "—";
+          ul.appendChild(li);
+          return;
+        }
+        keys.forEach(function (k) {
+          var li = document.createElement("li");
+          var name = document.createElement("span");
+          name.textContent = k;
+          var n = document.createElement("span");
+          n.className = "n";
+          n.textContent = counts[k];
+          li.appendChild(name);
+          li.appendChild(n);
+          ul.appendChild(li);
+        });
+      }
+
+      function renderTable(rows) {
+        var tbody = document.getElementById("bodyRows");
+        tbody.innerHTML = "";
+        if (!rows.length) {
+          var tr = document.createElement("tr");
+          var td = document.createElement("td");
+          td.className = "empty-row";
+          td.colSpan = COLUMNS.length;
+          var span = document.createElement("span");
+          span.textContent = "No submissions in this date range";
+          td.appendChild(span);
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        rows.forEach(function (s) {
+          var tr = document.createElement("tr");
+          COLUMNS.forEach(function (col) {
+            var td = document.createElement("td");
+            if (col[2]) td.className = col[2];
+            if (col[0] === "taskTrainers" || col[0] === "manikins") {
+              var lines = listOf(s, col[0]).map(col[0] === "taskTrainers" ? taskTrainerLine : manikinLine).filter(Boolean);
+              lines.forEach(function (line) {
+                var div = document.createElement("div");
+                div.textContent = line;
+                td.appendChild(div);
+              });
+            } else {
+              td.textContent = col[3](s);
+            }
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      function render() {
+        var rows = filtered();
+        shownCount.textContent = rows.length + " of " + allSubmissions.length + " submission(s) shown";
+        renderCards(rows);
+        renderBreakdown("bdTrainingType", rows, "trainingType");
+        renderBreakdown("bdTypeOfLearning", rows, "typeOfLearning");
+        renderBreakdown("bdAssessment", rows, "assessment");
+        renderTable(rows);
+      }
+
+      /* Build table header once */
+      (function buildHead() {
+        var headRow = document.getElementById("headRow");
+        COLUMNS.forEach(function (col) {
+          var th = document.createElement("th");
+          if (col[2] === "num" || col[2] === "center") th.className = col[2];
+          th.textContent = col[1];
+          headRow.appendChild(th);
+        });
+      })();
+
+      function setSubmissions(data) {
+        var list = null;
+        if (Array.isArray(data)) list = data;
+        else if (data && Array.isArray(data.submissions)) list = data.submissions;
+        if (!list) return false;
+        allSubmissions = list.filter(function (s) { return s && typeof s === "object"; });
+        render();
+        return true;
+      }
+
+      function showError(msg) {
+        loadError.textContent = msg;
+        loadError.classList.add("show");
+      }
+      function clearError() {
+        loadError.textContent = "";
+        loadError.classList.remove("show");
+      }
+
+      /* Load event-encounter.json when hosted beside this page */
+      if (window.fetch) {
+        fetch("event-encounter.json")
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) { if (data) setSubmissions(data); })
+          .catch(function () { /* local use: Load JSON file button */ });
+      }
+
+      /* Load JSON file picker */
+      var fileInput = document.getElementById("fileInput");
+      document.getElementById("loadBtn").addEventListener("click", function () {
+        fileInput.click();
+      });
+      fileInput.addEventListener("change", function () {
+        var file = fileInput.files && fileInput.files[0];
+        fileInput.value = "";
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(String(reader.result));
+            if (setSubmissions(data)) clearError();
+            else showError("That file does not contain a submissions list.");
+          } catch (e) {
+            showError("That file could not be read as JSON.");
+          }
+        };
+        reader.onerror = function () { showError("That file could not be read."); };
+        reader.readAsText(file);
+      });
+
+      /* Date filter */
+      fromInput.addEventListener("change", render);
+      toInput.addEventListener("change", render);
+      document.getElementById("allDatesBtn").addEventListener("click", function () {
+        fromInput.value = "";
+        toInput.value = "";
+        render();
+      });
+
+      /* Download CSV of filtered rows */
+      function csvCell(v) {
+        var s = text(v);
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+      document.getElementById("csvBtn").addEventListener("click", function () {
+        var rows = filtered();
+        var lines = [COLUMNS.map(function (c) { return csvCell(c[0]); }).join(",")];
+        rows.forEach(function (s) {
+          lines.push(COLUMNS.map(function (c) { return csvCell(c[3](s)); }).join(","));
+        });
+        var blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "event-encounter-submissions.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
+
+      render();
+    </script>
+  </body>
+</html>
